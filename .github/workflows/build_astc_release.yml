@@ -1,0 +1,277 @@
+name: Build ASTC Godot Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v3.5.3-astc*"
+
+env:
+  GODOT_VERSION: "3.5.3"
+  GODOT_CHANNEL: "stable"
+  OFFICIAL_BASE: "https://github.com/godotengine/godot/releases/download/3.5.3-stable"
+  MONO_BASE: "https://github.com/godotengine/godot-mono-builds/releases/download/release-5299efd"
+  SCONSFLAGS: "warnings=no"
+
+permissions:
+  contents: write
+
+jobs:
+  # 1. Bootstrap a mono editor and generate the mono glue, shared by all builds.
+  glue:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot-deps
+      - name: Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libx11-dev libxcursor-dev libxinerama-dev \
+            libgl1-mesa-dev libglu-dev libasound2-dev libpulse-dev libdbus-1-dev \
+            libudev-dev libxi-dev libxrandr-dev yasm xvfb wget unzip
+      - name: Download Linux Mono
+        run: |
+          wget -q "$MONO_BASE/linux-x86_64.zip" -O mono.zip
+          unzip -q mono.zip
+      - name: Build bootstrap editor
+        run: scons platform=x11 target=release_debug tools=yes module_mono_enabled=yes mono_glue=no mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" $SCONSFLAGS -j$(nproc)
+      - name: Generate mono glue
+        run: |
+          xvfb-run ./bin/godot.x11.opt.tools.64.mono --generate-mono-glue modules/mono/glue || true
+          test -f modules/mono/glue/mono_glue.gen.cpp
+          tar czf mono-glue.tar.gz -C modules/mono/glue .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mono-glue
+          path: mono-glue.tar.gz
+
+  # 2. Linux desktop + headless editors.
+  linux:
+    needs: glue
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot-deps
+      - uses: actions/download-artifact@v4
+        with:
+          name: mono-glue
+          path: .
+      - name: Extract mono glue
+        run: tar xzf mono-glue.tar.gz -C modules/mono/glue
+      - name: Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libx11-dev libxcursor-dev libxinerama-dev \
+            libgl1-mesa-dev libglu-dev libasound2-dev libpulse-dev libdbus-1-dev \
+            libudev-dev libxi-dev libxrandr-dev yasm xvfb wget unzip
+      - name: Download Linux Mono
+        run: |
+          wget -q "$MONO_BASE/linux-x86_64.zip" -O mono.zip
+          unzip -q mono.zip
+      - name: Build desktop editor
+        run: scons platform=x11 target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" $SCONSFLAGS -j$(nproc)
+      - name: Build headless editor
+        run: scons platform=server target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" $SCONSFLAGS -j$(nproc)
+      - name: Package editors
+        run: |
+          set -e
+          wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_x11_64.zip"
+          wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_linux_headless_64.zip"
+          unzip -q Godot_v3.5.3-stable_mono_x11_64.zip
+          unzip -q Godot_v3.5.3-stable_mono_linux_headless_64.zip
+          strip bin/godot.* || true
+          chmod +x bin/godot.*
+          cp bin/godot.x11.opt.tools.64.mono Godot_v3.5.3-stable_mono_x11_64/Godot_v3.5.3-stable_mono_x11.64
+          cp bin/godot_server.x11.opt.tools.64.mono Godot_v3.5.3-stable_mono_linux_headless_64/Godot_v3.5.3-stable_mono_linux_headless.64
+          (cd Godot_v3.5.3-stable_mono_x11_64 && zip -qr ../Godot_v3.5.3-stable_mono_x11_64_astc.zip .)
+          (cd Godot_v3.5.3-stable_mono_linux_headless_64 && zip -qr ../Godot_v3.5.3-stable_mono_linux_headless_64_astc.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-editors
+          path: |
+            Godot_v3.5.3-stable_mono_x11_64_astc.zip
+            Godot_v3.5.3-stable_mono_linux_headless_64_astc.zip
+
+  # 3. macOS (arm64) editor.
+  macos:
+    needs: glue
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot-deps
+      - uses: actions/download-artifact@v4
+        with:
+          name: mono-glue
+          path: .
+      - name: Extract mono glue
+        run: tar xzf mono-glue.tar.gz -C modules/mono/glue
+      - name: Download macOS Mono
+        run: |
+          curl -fsSL -o mono.zip "$MONO_BASE/osx-arm64.zip"
+          unzip -q mono.zip
+      - name: Build editor
+        run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-osx-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+      - name: Package editor
+        run: |
+          set -e
+          curl -fsSL -o official.zip "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_osx.universal.zip"
+          unzip -q official.zip
+          strip bin/godot.osx.opt.tools.64.mono || true
+          cp bin/godot.osx.opt.tools.64.mono "Godot_mono.app/Contents/MacOS/Godot"
+          chmod +x "Godot_mono.app/Contents/MacOS/Godot"
+          zip -qry Godot_v3.5.3-stable_mono_osx.universal_astc.zip Godot_mono.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-editor
+          path: Godot_v3.5.3-stable_mono_osx.universal_astc.zip
+
+  # 4. Windows editor (MinGW cross-compiled on Linux, matching the mono build DLLs).
+  windows:
+    needs: glue
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot-deps
+      - uses: actions/download-artifact@v4
+        with:
+          name: mono-glue
+          path: .
+      - name: Extract mono glue
+        run: tar xzf mono-glue.tar.gz -C modules/mono/glue
+      - name: Install MinGW
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 wget unzip
+      - name: Download Windows Mono
+        run: |
+          wget -q "$MONO_BASE/windows-x86_64.zip" -O mono.zip
+          unzip -q mono.zip
+      - name: Build editor
+        run: scons platform=windows target=release_debug arch=x86_64 use_mingw=yes tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-windows-x86_64-release" $SCONSFLAGS -j$(nproc)
+      - name: Package editor
+        run: |
+          set -e
+          wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_win64.zip"
+          unzip -q Godot_v3.5.3-stable_mono_win64.zip
+          x86_64-w64-mingw32-strip bin/godot.windows.opt.tools.64.mono.exe || true
+          cp bin/godot.windows.opt.tools.64.mono.exe Godot_v3.5.3-stable_mono_win64/Godot_v3.5.3-stable_mono_win64.exe
+          (cd Godot_v3.5.3-stable_mono_win64 && zip -qr ../Godot_v3.5.3-stable_mono_win64_astc.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-editor
+          path: Godot_v3.5.3-stable_mono_win64_astc.zip
+
+  # 5. Android export templates.
+  android:
+    needs: glue
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot-deps
+      - uses: actions/download-artifact@v4
+        with:
+          name: mono-glue
+          path: .
+      - name: Extract mono glue
+        run: tar xzf mono-glue.tar.gz -C modules/mono/glue
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK / NDK
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort | tail -1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-33" "build-tools;33.0.2" "ndk;23.2.8568313"
+      - name: Download Android Mono
+        run: |
+          wget -q "$MONO_BASE/android-arm64v8.zip" -O mono.zip
+          unzip -q mono.zip
+      - name: Build debug template
+        run: scons platform=android target=release_debug android_arch=arm64v8 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/android-arm64v8-release" $SCONSFLAGS -j$(nproc)
+      - name: Build release template
+        run: scons platform=android target=release android_arch=arm64v8 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/android-arm64v8-release" $SCONSFLAGS -j$(nproc)
+      - name: Gradle templates
+        run: |
+          cd platform/android/java
+          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > local.properties
+          ./gradlew generateGodotTemplates --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-templates
+          path: |
+            bin/android_debug.apk
+            bin/android_release.apk
+
+  # 6. iOS export template (device arm64 slice).
+  ios:
+    needs: glue
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot-deps
+      - uses: actions/download-artifact@v4
+        with:
+          name: mono-glue
+          path: .
+      - name: Extract mono glue
+        run: tar xzf mono-glue.tar.gz -C modules/mono/glue
+      - name: Download iOS Mono
+        run: |
+          curl -fsSL -o mono.zip "$MONO_BASE/ios-arm64.zip"
+          unzip -q mono.zip
+      - name: Build release template
+        run: scons platform=iphone target=release arch=arm64 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/ios-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+      - name: Build debug template
+        run: |
+          mv bin/libgodot.a libgodot.release.a
+          scons platform=iphone target=debug arch=arm64 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/ios-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+          mv bin/libgodot.a libgodot.debug.a
+      - name: Package iphone.zip
+        run: |
+          set -e
+          curl -fsSL -o official.tpz "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_export_templates.tpz"
+          mkdir official && unzip -q official.tpz -d official
+          rm -rf iostpl && mkdir iostpl && unzip -q official/templates/iphone.zip -d iostpl
+          cp libgodot.release.a iostpl/libgodot.iphone.release.xcframework/ios-arm64/libgodot.a
+          cp libgodot.debug.a iostpl/libgodot.iphone.debug.xcframework/ios-arm64/libgodot.a
+          (cd iostpl && zip -qry ../iphone.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-template
+          path: iphone.zip
+
+  # 7. Assemble the templates .tpz and publish the release.
+  release:
+    needs: [linux, macos, windows, android, ios]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Assemble assets
+        run: |
+          set -e
+          wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_export_templates.tpz"
+          mkdir tpl && unzip -q Godot_v3.5.3-stable_mono_export_templates.tpz -d tpl
+          cp artifacts/android-templates/android_debug.apk tpl/templates/android_debug.apk
+          cp artifacts/android-templates/android_release.apk tpl/templates/android_release.apk
+          cp artifacts/ios-template/iphone.zip tpl/templates/iphone.zip
+          (cd tpl && zip -qry ../Godot_v3.5.3-stable_mono_export_templates_astc.tpz templates)
+          mkdir -p assets
+          cp Godot_v3.5.3-stable_mono_export_templates_astc.tpz assets/
+          find artifacts -name '*_astc.zip' -exec cp {} assets/ \;
+          ls -la assets
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 3.5.3-astc
+          name: "Godot 3.5.3 + ASTC + V-Sync"
+          files: assets/*
+          fail_on_unmatched_files: false
