@@ -1047,6 +1047,7 @@ void ProjectSettingsEditor::_copy_to_platform_about_to_show() {
 	presets.insert("s3tc");
 	presets.insert("etc");
 	presets.insert("etc2");
+	presets.insert("astc");
 	presets.insert("pvrtc");
 	presets.insert("debug");
 	presets.insert("release");

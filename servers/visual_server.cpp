@@ -2616,6 +2616,7 @@ VisualServer::VisualServer() {
 	GLOBAL_DEF_RST("rendering/vram_compression/import_s3tc", true);
 	GLOBAL_DEF_RST("rendering/vram_compression/import_etc", false);
 	GLOBAL_DEF_RST("rendering/vram_compression/import_etc2", true);
+	GLOBAL_DEF_RST("rendering/vram_compression/import_astc", false);
 	GLOBAL_DEF_RST("rendering/vram_compression/import_pvrtc", false);
 
 	GLOBAL_DEF("rendering/misc/lossless_compression/force_png", false);

@@ -55,6 +55,7 @@ private:
 	jmethodID _restart = nullptr;
 	jmethodID _finish = nullptr;
 	jmethodID _set_keep_screen_on = nullptr;
+	jmethodID _set_vsync_enabled = nullptr;
 	jmethodID _alert = nullptr;
 	jmethodID _get_GLES_version_code = nullptr;
 	jmethodID _get_clipboard = nullptr;
@@ -91,6 +92,7 @@ public:
 	void restart(JNIEnv *p_env = NULL);
 	void force_quit(JNIEnv *p_env = NULL);
 	void set_keep_screen_on(bool p_enabled);
+	void set_vsync_enabled(bool p_enabled);
 	void alert(const String &p_message, const String &p_title);
 	int get_gles_version_code();
 	bool has_get_clipboard();

@@ -1682,6 +1682,9 @@ void EditorExportPlatformAndroid::get_preset_features(const Ref<EditorExportPres
 		r_features->push_back("etc");
 	} else if (driver == "GLES3") {
 		r_features->push_back("etc2");
+		if (ProjectSettings::get_singleton()->get("rendering/vram_compression/import_astc")) {
+			r_features->push_back("astc");
+		}
 		if (ProjectSettings::get_singleton()->get("rendering/quality/driver/fallback_to_gles2")) {
 			r_features->push_back("etc");
 		}
@@ -3427,6 +3430,9 @@ void EditorExportPlatformAndroid::get_platform_features(List<String> *r_features
 }
 
 void EditorExportPlatformAndroid::resolve_platform_feature_priorities(const Ref<EditorExportPreset> &p_preset, Set<String> &p_features) {
+	if (p_features.has("astc")) {
+		p_features.erase("etc2");
+	}
 }
 
 EditorExportPlatformAndroid::EditorExportPlatformAndroid() {

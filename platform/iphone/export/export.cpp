@@ -215,6 +215,10 @@ public:
 	}
 
 	virtual void resolve_platform_feature_priorities(const Ref<EditorExportPreset> &p_preset, Set<String> &p_features) {
+		if (p_features.has("astc")) {
+			p_features.erase("etc2");
+			p_features.erase("pvrtc");
+		}
 	}
 
 	EditorExportPlatformIOS();
@@ -305,6 +309,9 @@ void EditorExportPlatformIOS::get_preset_features(const Ref<EditorExportPreset> 
 	r_features->push_back("pvrtc");
 	if (driver == "GLES3") {
 		r_features->push_back("etc2");
+	}
+	if (ProjectSettings::get_singleton()->get("rendering/vram_compression/import_astc")) {
+		r_features->push_back("astc");
 	}
 
 	Vector<String> architectures = _get_preset_architectures(p_preset);

@@ -289,6 +289,12 @@ void OS_Android::set_keep_screen_on(bool p_enabled) {
 	godot_java->set_keep_screen_on(p_enabled);
 }
 
+void OS_Android::_set_use_vsync(bool p_enable) {
+	if (godot_java) {
+		godot_java->set_vsync_enabled(p_enable);
+	}
+}
+
 Size2 OS_Android::get_window_size() const {
 	return Vector2(default_videomode.width, default_videomode.height);
 }

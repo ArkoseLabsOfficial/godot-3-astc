@@ -77,6 +77,8 @@ if env["builtin_embree"]:
 
     env_thirdparty = env_raycast.Clone()
     env_thirdparty.disable_warnings()
+    if not env.msvc:
+        env_thirdparty.Append(CXXFLAGS=["-fpermissive"])
     env_thirdparty.add_source_files(thirdparty_obj, thirdparty_sources)
 
     if not env["arch"] in ["x86", "x86_64"] or env.msvc:

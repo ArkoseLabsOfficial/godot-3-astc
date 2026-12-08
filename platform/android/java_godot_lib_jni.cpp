@@ -258,6 +258,7 @@ JNIEXPORT jboolean JNICALL Java_org_godotengine_godot_GodotLib_step(JNIEnv *env,
 
 		godot_java->on_godot_setup_completed(env);
 		os_android->main_loop_begin();
+		os_android->set_use_vsync(os_android->is_vsync_enabled());
 		godot_java->on_godot_main_loop_started(env);
 		step.increment();
 	}

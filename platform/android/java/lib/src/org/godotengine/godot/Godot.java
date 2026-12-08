@@ -58,6 +58,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.opengl.EGL14;
+import android.opengl.EGLDisplay;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -425,6 +427,19 @@ public class Godot extends Fragment implements SensorEventListener, IDownloaderC
 				getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 			} else {
 				getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+			}
+		});
+	}
+
+	public void setVsyncEnabled(final boolean p_enabled) {
+		final int interval = p_enabled ? 1 : 0;
+		if (mView == null) {
+			return;
+		}
+		mView.queueEvent(() -> {
+			EGLDisplay display = EGL14.eglGetCurrentDisplay();
+			if (display != EGL14.EGL_NO_DISPLAY) {
+				EGL14.eglSwapInterval(display, interval);
 			}
 		});
 	}

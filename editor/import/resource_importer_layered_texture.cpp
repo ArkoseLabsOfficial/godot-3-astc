@@ -287,6 +287,12 @@ Error ResourceImporterLayeredTexture::import(const String &p_source_file, const 
 			formats_imported.push_back("s3tc");
 		}
 
+		if (ProjectSettings::get_singleton()->get("rendering/vram_compression/import_astc")) {
+			_save_tex(slices, p_save_path + ".astc." + extension, compress_mode, Image::COMPRESS_ASTC, mipmaps, tex_flags);
+			r_platform_variants->push_back("astc");
+			formats_imported.push_back("astc");
+		}
+
 		if (ProjectSettings::get_singleton()->get("rendering/vram_compression/import_etc2")) {
 			_save_tex(slices, p_save_path + ".etc2." + extension, compress_mode, Image::COMPRESS_ETC2, mipmaps, tex_flags);
 			r_platform_variants->push_back("etc2");
@@ -330,6 +336,7 @@ const char *ResourceImporterLayeredTexture::compression_formats[] = {
 	"s3tc",
 	"etc",
 	"etc2",
+	"astc",
 	"pvrtc",
 	nullptr
 };

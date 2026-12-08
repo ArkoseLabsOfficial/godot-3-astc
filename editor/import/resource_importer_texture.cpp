@@ -166,6 +166,14 @@ bool ResourceImporterTexture::get_option_visibility(const String &p_option, cons
 		if (compress_mode == COMPRESS_LOSSLESS) {
 			return false;
 		}
+	} else if (p_option == "compress/astc_block_size") {
+		int compress_mode = int(p_options["compress/mode"]);
+		if (compress_mode != COMPRESS_VIDEO_RAM) {
+			return false;
+		}
+		if (!ProjectSettings::get_singleton()->get("rendering/vram_compression/import_astc")) {
+			return false;
+		}
 	} else if (p_option == "compress/bptc_ldr") {
 		int compress_mode = int(p_options["compress/mode"]);
 		if (compress_mode != COMPRESS_VIDEO_RAM) {
@@ -198,6 +206,7 @@ void ResourceImporterTexture::get_import_options(List<ImportOption> *r_options, 
 	r_options->push_back(ImportOption(PropertyInfo(Variant::REAL, "compress/lossy_quality", PROPERTY_HINT_RANGE, "0,1,0.01"), 0.7));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/hdr_mode", PROPERTY_HINT_ENUM, "Enabled,Force RGBE"), 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/bptc_ldr", PROPERTY_HINT_ENUM, "Enabled,RGBA Only"), 0));
+	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/astc_block_size", PROPERTY_HINT_ENUM, "4x4,8x8", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_UPDATE_ALL_IF_MODIFIED), 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/normal_map", PROPERTY_HINT_ENUM, "Detect,Enable,Disabled"), 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "flags/repeat", PROPERTY_HINT_ENUM, "Disabled,Enabled,Mirrored"), p_preset == PRESET_3D ? 1 : 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::BOOL, "flags/filter"), p_preset != PRESET_2D_PIXEL));
@@ -215,7 +224,7 @@ void ResourceImporterTexture::get_import_options(List<ImportOption> *r_options, 
 	r_options->push_back(ImportOption(PropertyInfo(Variant::REAL, "svg/scale", PROPERTY_HINT_RANGE, "0.001,100,0.001"), 1.0));
 }
 
-void ResourceImporterTexture::_save_stex(const Ref<Image> &p_image, const String &p_to_path, int p_compress_mode, float p_lossy_quality, Image::CompressMode p_vram_compression, bool p_mipmaps, int p_texture_flags, bool p_streamable, bool p_detect_3d, bool p_detect_srgb, bool p_force_rgbe, bool p_detect_normal, bool p_force_normal, bool p_force_po2_for_compressed) {
+void ResourceImporterTexture::_save_stex(const Ref<Image> &p_image, const String &p_to_path, int p_compress_mode, float p_lossy_quality, Image::CompressMode p_vram_compression, bool p_mipmaps, int p_texture_flags, bool p_streamable, bool p_detect_3d, bool p_detect_srgb, bool p_force_rgbe, bool p_detect_normal, bool p_force_normal, bool p_force_po2_for_compressed, Image::ASTCFormat p_astc_format) {
 	FileAccess *f = FileAccess::open(p_to_path, FileAccess::WRITE);
 	ERR_FAIL_NULL(f);
 	f->store_8('G');
@@ -348,7 +357,7 @@ void ResourceImporterTexture::_save_stex(const Ref<Image> &p_image, const String
 					csource = Image::COMPRESS_SOURCE_SRGB;
 				}
 
-				image->compress(p_vram_compression, csource, p_lossy_quality);
+				image->compress(p_vram_compression, csource, p_lossy_quality, p_astc_format);
 			}
 
 			format |= image->get_format();
@@ -402,6 +411,8 @@ Error ResourceImporterTexture::import(const String &p_source_file, const String 
 	float scale = p_options["svg/scale"];
 	bool force_rgbe = p_options["compress/hdr_mode"];
 	int bptc_ldr = p_options["compress/bptc_ldr"];
+	int astc_block_size = int(p_options["compress/astc_block_size"]);
+	Image::ASTCFormat astc_format = astc_block_size == 1 ? Image::ASTC_FORMAT_8x8 : Image::ASTC_FORMAT_4x4;
 
 	Ref<Image> image;
 	image.instance();
@@ -548,6 +559,12 @@ Error ResourceImporterTexture::import(const String &p_source_file, const String 
 			ok_on_pc = true;
 		}
 
+		if (ProjectSettings::get_singleton()->get("rendering/vram_compression/import_astc")) {
+			_save_stex(image, p_save_path + ".astc.stex", compress_mode, lossy, Image::COMPRESS_ASTC, mipmaps, tex_flags, stream, detect_3d, detect_srgb, force_rgbe, detect_normal, force_normal, false, astc_format);
+			r_platform_variants->push_back("astc");
+			formats_imported.push_back("astc");
+		}
+
 		if (ProjectSettings::get_singleton()->get("rendering/vram_compression/import_etc2")) {
 			_save_stex(image, p_save_path + ".etc2.stex", compress_mode, lossy, Image::COMPRESS_ETC2, mipmaps, tex_flags, stream, detect_3d, detect_srgb, force_rgbe, detect_normal, force_normal, true);
 			r_platform_variants->push_back("etc2");
@@ -590,6 +607,7 @@ const char *ResourceImporterTexture::compression_formats[] = {
 	"s3tc",
 	"etc",
 	"etc2",
+	"astc",
 	"pvrtc",
 	nullptr
 };

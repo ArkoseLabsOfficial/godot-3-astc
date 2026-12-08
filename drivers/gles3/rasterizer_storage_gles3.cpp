@@ -109,6 +109,11 @@
 #define _EXT_COMPRESSED_RGBA8_ETC2_EAC 0x9278
 #define _EXT_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC 0x9279
 
+#define _EXT_COMPRESSED_RGBA_ASTC_4x4_KHR 0x93B0
+#define _EXT_COMPRESSED_RGBA_ASTC_8x8_KHR 0x93B7
+#define _EXT_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR 0x93D0
+#define _EXT_COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR 0x93D7
+
 #define _EXT_COMPRESSED_RGBA_BPTC_UNORM 0x8E8C
 #define _EXT_COMPRESSED_SRGB_ALPHA_BPTC_UNORM 0x8E8D
 #define _EXT_COMPRESSED_RGB_BPTC_SIGNED_FLOAT 0x8E8E
@@ -491,6 +496,52 @@ Ref<Image> RasterizerStorageGLES3::_get_gl_image_and_format(const Ref<Image> &p_
 				r_gl_type = GL_UNSIGNED_BYTE;
 				r_compressed = true;
 				r_srgb = true;
+
+			} else {
+				need_decompress = true;
+			}
+		} break;
+		case Image::FORMAT_ASTC_4x4: {
+			if (config.astc_supported) {
+				r_gl_internal_format = (config.srgb_decode_supported || (p_flags & VS::TEXTURE_FLAG_CONVERT_TO_LINEAR)) ? _EXT_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR : _EXT_COMPRESSED_RGBA_ASTC_4x4_KHR;
+				r_gl_format = GL_RGBA;
+				r_gl_type = GL_UNSIGNED_BYTE;
+				r_compressed = true;
+				r_srgb = true;
+
+			} else {
+				need_decompress = true;
+			}
+		} break;
+		case Image::FORMAT_ASTC_4x4_HDR: {
+			if (config.astc_hdr_supported) {
+				r_gl_internal_format = _EXT_COMPRESSED_RGBA_ASTC_4x4_KHR;
+				r_gl_format = GL_RGBA;
+				r_gl_type = GL_UNSIGNED_BYTE;
+				r_compressed = true;
+
+			} else {
+				need_decompress = true;
+			}
+		} break;
+		case Image::FORMAT_ASTC_8x8: {
+			if (config.astc_supported) {
+				r_gl_internal_format = (config.srgb_decode_supported || (p_flags & VS::TEXTURE_FLAG_CONVERT_TO_LINEAR)) ? _EXT_COMPRESSED_SRGB8_ALPHA8_ASTC_8x8_KHR : _EXT_COMPRESSED_RGBA_ASTC_8x8_KHR;
+				r_gl_format = GL_RGBA;
+				r_gl_type = GL_UNSIGNED_BYTE;
+				r_compressed = true;
+				r_srgb = true;
+
+			} else {
+				need_decompress = true;
+			}
+		} break;
+		case Image::FORMAT_ASTC_8x8_HDR: {
+			if (config.astc_hdr_supported) {
+				r_gl_internal_format = _EXT_COMPRESSED_RGBA_ASTC_8x8_KHR;
+				r_gl_format = GL_RGBA;
+				r_gl_type = GL_UNSIGNED_BYTE;
+				r_compressed = true;
 
 			} else {
 				need_decompress = true;
@@ -7938,6 +7989,14 @@ bool RasterizerStorageGLES3::has_os_feature(const String &p_feature) const {
 		return config.etc2_supported;
 	}
 
+	if (p_feature == "astc") {
+		return config.astc_supported;
+	}
+
+	if (p_feature == "astc_hdr") {
+		return config.astc_hdr_supported;
+	}
+
 	if (p_feature == "pvrtc") {
 		return config.pvrtc_supported;
 	}
@@ -8090,6 +8149,9 @@ void RasterizerStorageGLES3::initialize() {
 	config.s3tc_supported = false;
 #endif
 #endif
+
+	config.astc_supported = config.extensions.has("GL_KHR_texture_compression_astc_ldr") || config.extensions.has("GL_OES_texture_compression_astc") || config.extensions.has("WEBGL_compressed_texture_astc");
+	config.astc_hdr_supported = config.extensions.has("GL_KHR_texture_compression_astc_hdr") || config.extensions.has("GL_OES_texture_compression_astc");
 
 	// not yet detected on GLES3 (is this mandated?)
 	config.support_npot_repeat_mipmap = true;

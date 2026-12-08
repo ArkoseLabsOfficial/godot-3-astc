@@ -110,6 +110,8 @@ public:
 
 	virtual void set_keep_screen_on(bool p_enabled);
 
+	virtual void _set_use_vsync(bool p_enable);
+
 	virtual Size2 get_window_size() const;
 	virtual Rect2 get_window_safe_area() const;
 	virtual Array get_display_cutouts() const;
