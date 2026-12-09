@@ -72,7 +72,6 @@ jobs:
         run: |
           wget -q "$MONO_BASE/linux-x86_64.zip" -O mono.zip
           unzip -q mono.zip
-<<<<<<< HEAD
       - name: Download desktop BCL
         run: |
           wget -q "$MONO_BASE/bcl-desktop.zip" -O bcl.zip
@@ -81,12 +80,6 @@ jobs:
         run: scons platform=x11 target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
       - name: Build headless editor
         run: scons platform=server target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
-=======
-      - name: Build desktop editor
-        run: scons platform=x11 target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" $SCONSFLAGS -j$(nproc)
-      - name: Build headless editor
-        run: scons platform=server target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" $SCONSFLAGS -j$(nproc)
->>>>>>> d19b3643af55bc53af30dacdcdcac83088a290b0
       - name: Package editors
         run: |
           set -e
@@ -124,17 +117,12 @@ jobs:
         run: |
           curl -fsSL -o mono.zip "$MONO_BASE/osx-arm64.zip"
           unzip -q mono.zip
-<<<<<<< HEAD
       - name: Download desktop BCL
         run: |
           curl -fsSL -o bcl.zip "$MONO_BASE/bcl-desktop.zip"
           unzip -q bcl.zip
       - name: Build editor
         run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-osx-arm64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
-=======
-      - name: Build editor
-        run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-osx-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
->>>>>>> d19b3643af55bc53af30dacdcdcac83088a290b0
       - name: Package editor
         run: |
           set -e
@@ -170,17 +158,12 @@ jobs:
         run: |
           wget -q "$MONO_BASE/windows-x86_64.zip" -O mono.zip
           unzip -q mono.zip
-<<<<<<< HEAD
       - name: Download desktop BCL
         run: |
           wget -q "$MONO_BASE/bcl-desktop.zip" -O bcl.zip
           unzip -q bcl.zip
       - name: Build editor
         run: scons platform=windows target=release_debug arch=x86_64 use_mingw=yes tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-windows-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
-=======
-      - name: Build editor
-        run: scons platform=windows target=release_debug arch=x86_64 use_mingw=yes tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-windows-x86_64-release" $SCONSFLAGS -j$(nproc)
->>>>>>> d19b3643af55bc53af30dacdcdcac83088a290b0
       - name: Package editor
         run: |
           set -e
