@@ -171,8 +171,10 @@ jobs:
           set -e
           wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_win64.zip"
           unzip -q Godot_v3.5.3-stable_mono_win64.zip
-          x86_64-w64-mingw32-strip bin/godot.windows.opt.tools.64.mono.exe || true
-          cp bin/godot.windows.opt.tools.64.mono.exe Godot_v3.5.3-stable_mono_win64/Godot_v3.5.3-stable_mono_win64.exe
+          exe="$(find bin -maxdepth 1 -name 'godot.windows.*.exe' ! -name '*console*' | head -1)"
+          test -n "$exe"
+          x86_64-w64-mingw32-strip "$exe" || true
+          cp "$exe" Godot_v3.5.3-stable_mono_win64/Godot_v3.5.3-stable_mono_win64.exe
           (cd Godot_v3.5.3-stable_mono_win64 && zip -qr ../Godot_v3.5.3-stable_mono_win64_astc.zip .)
       - uses: actions/upload-artifact@v4
         with:
