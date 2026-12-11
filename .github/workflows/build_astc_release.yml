@@ -92,8 +92,8 @@ jobs:
           test -n "$x11" -a -n "$srv"
           cp "$x11" Godot_v3.5.3-stable_mono_x11_64/Godot_v3.5.3-stable_mono_x11.64
           cp "$srv" Godot_v3.5.3-stable_mono_linux_headless_64/Godot_v3.5.3-stable_mono_linux_headless.64
-          cp -a bin/GodotSharp/. Godot_v3.5.3-stable_mono_x11_64/GodotSharp/
-          cp -a bin/GodotSharp/. Godot_v3.5.3-stable_mono_linux_headless_64/GodotSharp/
+          cp -a bin/GodotSharp/Api/. Godot_v3.5.3-stable_mono_x11_64/GodotSharp/Api/
+          cp -a bin/GodotSharp/Api/. Godot_v3.5.3-stable_mono_linux_headless_64/GodotSharp/Api/
           (cd Godot_v3.5.3-stable_mono_x11_64 && zip -qr ../Godot_v3.5.3-stable_mono_x11_64_astc.zip .)
           (cd Godot_v3.5.3-stable_mono_linux_headless_64 && zip -qr ../Godot_v3.5.3-stable_mono_linux_headless_64_astc.zip .)
       - uses: actions/upload-artifact@v4
@@ -135,7 +135,7 @@ jobs:
           strip "$bin_gl" || true
           cp "$bin_gl" "Godot_mono.app/Contents/MacOS/Godot"
           chmod +x "Godot_mono.app/Contents/MacOS/Godot"
-          cp -a bin/GodotSharp/. "Godot_mono.app/Contents/Resources/GodotSharp/"
+          cp -a bin/GodotSharp/Api/. "Godot_mono.app/Contents/Resources/GodotSharp/Api/"
           codesign --force --deep --sign - Godot_mono.app || true
           zip -qry Godot_v3.5.3-stable_mono_osx.universal_astc.zip Godot_mono.app
       - uses: actions/upload-artifact@v4
@@ -180,7 +180,7 @@ jobs:
           test -n "$exe"
           x86_64-w64-mingw32-strip "$exe" || true
           cp "$exe" Godot_v3.5.3-stable_mono_win64/Godot_v3.5.3-stable_mono_win64.exe
-          cp -a bin/GodotSharp/. Godot_v3.5.3-stable_mono_win64/GodotSharp/
+          cp -a bin/GodotSharp/Api/. Godot_v3.5.3-stable_mono_win64/GodotSharp/Api/
           (cd Godot_v3.5.3-stable_mono_win64 && zip -qr ../Godot_v3.5.3-stable_mono_win64_astc.zip .)
       - uses: actions/upload-artifact@v4
         with:
