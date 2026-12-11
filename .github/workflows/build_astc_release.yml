@@ -87,10 +87,13 @@ jobs:
           wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_linux_headless_64.zip"
           unzip -q Godot_v3.5.3-stable_mono_x11_64.zip
           unzip -q Godot_v3.5.3-stable_mono_linux_headless_64.zip
-          strip bin/godot.* || true
-          chmod +x bin/godot.*
-          cp bin/godot.x11.opt.tools.64.mono Godot_v3.5.3-stable_mono_x11_64/Godot_v3.5.3-stable_mono_x11.64
-          cp bin/godot_server.x11.opt.tools.64.mono Godot_v3.5.3-stable_mono_linux_headless_64/Godot_v3.5.3-stable_mono_linux_headless.64
+          strip bin/godot* 2>/dev/null || true
+          chmod +x bin/godot*
+          x11="$(find bin -maxdepth 1 -name 'godot.x11.*.mono' | head -1)"
+          srv="$(find bin -maxdepth 1 -name 'godot_server.*.mono' | head -1)"
+          test -n "$x11" -a -n "$srv"
+          cp "$x11" Godot_v3.5.3-stable_mono_x11_64/Godot_v3.5.3-stable_mono_x11.64
+          cp "$srv" Godot_v3.5.3-stable_mono_linux_headless_64/Godot_v3.5.3-stable_mono_linux_headless.64
           (cd Godot_v3.5.3-stable_mono_x11_64 && zip -qr ../Godot_v3.5.3-stable_mono_x11_64_astc.zip .)
           (cd Godot_v3.5.3-stable_mono_linux_headless_64 && zip -qr ../Godot_v3.5.3-stable_mono_linux_headless_64_astc.zip .)
       - uses: actions/upload-artifact@v4
@@ -128,9 +131,12 @@ jobs:
           set -e
           curl -fsSL -o official.zip "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_osx.universal.zip"
           unzip -q official.zip
-          strip bin/godot.osx.opt.tools.64.mono || true
-          cp bin/godot.osx.opt.tools.64.mono "Godot_mono.app/Contents/MacOS/Godot"
+          bin_gl="$(find bin -maxdepth 1 -name 'godot.osx.*.mono' | head -1)"
+          test -n "$bin_gl"
+          strip "$bin_gl" || true
+          cp "$bin_gl" "Godot_mono.app/Contents/MacOS/Godot"
           chmod +x "Godot_mono.app/Contents/MacOS/Godot"
+          codesign --force --deep --sign - Godot_mono.app || true
           zip -qry Godot_v3.5.3-stable_mono_osx.universal_astc.zip Godot_mono.app
       - uses: actions/upload-artifact@v4
         with:
@@ -247,12 +253,17 @@ jobs:
           curl -fsSL -o mono.zip "$MONO_BASE/ios-arm64.zip"
           unzip -q mono.zip
       - name: Build release template
-        run: scons platform=iphone target=release arch=arm64 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/ios-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+        run: |
+          scons platform=iphone target=release arch=arm64 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/ios-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+          lib="$(find bin -maxdepth 1 -name 'libgodot.iphone.*.a' | head -1)"
+          test -n "$lib"
+          mv "$lib" libgodot.release.a
       - name: Build debug template
         run: |
-          mv bin/libgodot.a libgodot.release.a
           scons platform=iphone target=debug arch=arm64 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/ios-arm64-release" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
-          mv bin/libgodot.a libgodot.debug.a
+          lib="$(find bin -maxdepth 1 -name 'libgodot.iphone.*.a' | head -1)"
+          test -n "$lib"
+          mv "$lib" libgodot.debug.a
       - name: Package iphone.zip
         run: |
           set -e
@@ -280,9 +291,13 @@ jobs:
           set -e
           wget -q "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_export_templates.tpz"
           mkdir tpl && unzip -q Godot_v3.5.3-stable_mono_export_templates.tpz -d tpl
-          cp artifacts/android-templates/android_debug.apk tpl/templates/android_debug.apk
-          cp artifacts/android-templates/android_release.apk tpl/templates/android_release.apk
-          cp artifacts/ios-template/iphone.zip tpl/templates/iphone.zip
+          adb="$(find artifacts/android-templates -name android_debug.apk | head -1)"
+          adr="$(find artifacts/android-templates -name android_release.apk | head -1)"
+          ios="$(find artifacts/ios-template -name iphone.zip | head -1)"
+          test -n "$adb" -a -n "$adr" -a -n "$ios"
+          cp "$adb" tpl/templates/android_debug.apk
+          cp "$adr" tpl/templates/android_release.apk
+          cp "$ios" tpl/templates/iphone.zip
           (cd tpl && zip -qry ../Godot_v3.5.3-stable_mono_export_templates_astc.tpz templates)
           mkdir -p assets
           cp Godot_v3.5.3-stable_mono_export_templates_astc.tpz assets/
