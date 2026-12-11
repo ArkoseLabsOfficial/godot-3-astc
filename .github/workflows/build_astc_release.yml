@@ -17,7 +17,6 @@ permissions:
   contents: write
 
 jobs:
-  # 1. Bootstrap a mono editor and generate the mono glue, shared by all builds.
   glue:
     runs-on: ubuntu-22.04
     steps:
@@ -49,7 +48,6 @@ jobs:
           name: mono-glue
           path: mono-glue.tar.gz
 
-  # 2. Linux desktop + headless editors.
   linux:
     needs: glue
     runs-on: ubuntu-22.04
@@ -77,9 +75,9 @@ jobs:
           wget -q "$MONO_BASE/bcl-desktop.zip" -O bcl.zip
           unzip -q bcl.zip
       - name: Build desktop editor
-        run: scons platform=x11 target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
+        run: scons platform=x11 target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes copy_mono_root=yes mono_prefix="$PWD/desktop-linux-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
       - name: Build headless editor
-        run: scons platform=server target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-linux-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
+        run: scons platform=server target=release_debug tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes copy_mono_root=yes mono_prefix="$PWD/desktop-linux-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
       - name: Package editors
         run: |
           set -e
@@ -94,6 +92,8 @@ jobs:
           test -n "$x11" -a -n "$srv"
           cp "$x11" Godot_v3.5.3-stable_mono_x11_64/Godot_v3.5.3-stable_mono_x11.64
           cp "$srv" Godot_v3.5.3-stable_mono_linux_headless_64/Godot_v3.5.3-stable_mono_linux_headless.64
+          cp -a bin/GodotSharp/. Godot_v3.5.3-stable_mono_x11_64/GodotSharp/
+          cp -a bin/GodotSharp/. Godot_v3.5.3-stable_mono_linux_headless_64/GodotSharp/
           (cd Godot_v3.5.3-stable_mono_x11_64 && zip -qr ../Godot_v3.5.3-stable_mono_x11_64_astc.zip .)
           (cd Godot_v3.5.3-stable_mono_linux_headless_64 && zip -qr ../Godot_v3.5.3-stable_mono_linux_headless_64_astc.zip .)
       - uses: actions/upload-artifact@v4
@@ -103,7 +103,6 @@ jobs:
             Godot_v3.5.3-stable_mono_x11_64_astc.zip
             Godot_v3.5.3-stable_mono_linux_headless_64_astc.zip
 
-  # 3. macOS (arm64) editor.
   macos:
     needs: glue
     runs-on: "${{ vars.MACOS_RUNNER || 'macos-latest' }}"
@@ -125,7 +124,7 @@ jobs:
           curl -fsSL -o bcl.zip "$MONO_BASE/bcl-desktop.zip"
           unzip -q bcl.zip
       - name: Build editor
-        run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-osx-arm64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+        run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes copy_mono_root=yes mono_prefix="$PWD/desktop-osx-arm64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
       - name: Package editor
         run: |
           set -e
@@ -136,6 +135,7 @@ jobs:
           strip "$bin_gl" || true
           cp "$bin_gl" "Godot_mono.app/Contents/MacOS/Godot"
           chmod +x "Godot_mono.app/Contents/MacOS/Godot"
+          cp -a bin/GodotSharp/. "Godot_mono.app/Contents/Resources/GodotSharp/"
           codesign --force --deep --sign - Godot_mono.app || true
           zip -qry Godot_v3.5.3-stable_mono_osx.universal_astc.zip Godot_mono.app
       - uses: actions/upload-artifact@v4
@@ -143,7 +143,6 @@ jobs:
           name: macos-editor
           path: Godot_v3.5.3-stable_mono_osx.universal_astc.zip
 
-  # 4. Windows editor (MinGW cross-compiled on Linux, matching the mono build DLLs).
   windows:
     needs: glue
     runs-on: ubuntu-22.04
@@ -171,7 +170,7 @@ jobs:
           wget -q "$MONO_BASE/bcl-desktop.zip" -O bcl.zip
           unzip -q bcl.zip
       - name: Build editor
-        run: scons platform=windows target=release_debug arch=x86_64 use_mingw=yes tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes mono_prefix="$PWD/desktop-windows-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
+        run: scons platform=windows target=release_debug arch=x86_64 use_mingw=yes tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes copy_mono_root=yes mono_prefix="$PWD/desktop-windows-x86_64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(nproc)
       - name: Package editor
         run: |
           set -e
@@ -181,13 +180,13 @@ jobs:
           test -n "$exe"
           x86_64-w64-mingw32-strip "$exe" || true
           cp "$exe" Godot_v3.5.3-stable_mono_win64/Godot_v3.5.3-stable_mono_win64.exe
+          cp -a bin/GodotSharp/. Godot_v3.5.3-stable_mono_win64/GodotSharp/
           (cd Godot_v3.5.3-stable_mono_win64 && zip -qr ../Godot_v3.5.3-stable_mono_win64_astc.zip .)
       - uses: actions/upload-artifact@v4
         with:
           name: windows-editor
           path: Godot_v3.5.3-stable_mono_win64_astc.zip
 
-  # 5. Android export templates.
   android:
     needs: glue
     runs-on: ubuntu-22.04
@@ -235,7 +234,6 @@ jobs:
             bin/android_debug.apk
             bin/android_release.apk
 
-  # 6. iOS export template (device arm64 slice).
   ios:
     needs: glue
     runs-on: "${{ vars.MACOS_RUNNER || 'macos-latest' }}"
@@ -278,7 +276,6 @@ jobs:
           name: ios-template
           path: iphone.zip
 
-  # 7. Assemble the templates .tpz and publish the release.
   release:
     needs: [linux, macos, windows, android, ios]
     runs-on: ubuntu-22.04
