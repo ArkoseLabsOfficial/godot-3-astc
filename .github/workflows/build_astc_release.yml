@@ -128,16 +128,34 @@ jobs:
       - name: Package editor
         run: |
           set -e
-          curl -fsSL -o official.zip "$OFFICIAL_BASE/Godot_v3.5.3-stable_mono_osx.universal.zip"
-          unzip -q official.zip
           bin_gl="$(find bin -maxdepth 1 -name 'godot.osx.*.mono' | head -1)"
           test -n "$bin_gl"
+          test -d bin/GodotSharp
           strip "$bin_gl" || true
-          cp "$bin_gl" "Godot_mono.app/Contents/MacOS/Godot"
-          chmod +x "Godot_mono.app/Contents/MacOS/Godot"
-          cp -a bin/GodotSharp/Api/. "Godot_mono.app/Contents/Resources/GodotSharp/Api/"
-          find "Godot_mono.app/Contents/Resources/GodotSharp" -name '*.dylib' -exec codesign --force --sign - {} \;
-          codesign --force --deep --sign - Godot_mono.app || true
+          rm -rf Godot_mono.app
+          mkdir -p Godot_mono.app/Contents/MacOS Godot_mono.app/Contents/Resources
+          printf '%s\n' \
+            '<?xml version="1.0" encoding="UTF-8"?>' \
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+            '<plist version="1.0"><dict>' \
+            '<key>CFBundleExecutable</key><string>Godot</string>' \
+            '<key>CFBundleIdentifier</key><string>org.godotengine.godot</string>' \
+            '<key>CFBundleName</key><string>Godot</string>' \
+            '<key>CFBundlePackageType</key><string>APPL</string>' \
+            '<key>CFBundleShortVersionString</key><string>3.5.3</string>' \
+            '<key>CFBundleVersion</key><string>3.5.3</string>' \
+            '<key>LSMinimumSystemVersion</key><string>11.0</string>' \
+            '</dict></plist>' \
+            > Godot_mono.app/Contents/Info.plist
+          cp "$bin_gl" Godot_mono.app/Contents/MacOS/Godot
+          chmod +x Godot_mono.app/Contents/MacOS/Godot
+          cp -a bin/GodotSharp Godot_mono.app/Contents/Resources/GodotSharp
+          curl -fsSL -o aot.zip "$MONO_BASE/ios-cross-arm64.zip"
+          unzip -q aot.zip
+          mkdir -p Godot_mono.app/Contents/Resources/GodotSharp/Tools/aot-compilers/iphone-arm64
+          cp ios-cross-arm64-release/bin/aarch64-apple-darwin-mono-sgen Godot_mono.app/Contents/Resources/GodotSharp/Tools/aot-compilers/iphone-arm64/
+          find Godot_mono.app -name '*.dylib' -exec codesign --force --sign - {} \;
+          codesign --force --deep --sign - Godot_mono.app
           zip -qry Godot_v3.5.3-stable_mono_osx.universal_astc.zip Godot_mono.app
       - uses: actions/upload-artifact@v4
         with:
