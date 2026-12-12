@@ -136,6 +136,7 @@ jobs:
           cp "$bin_gl" "Godot_mono.app/Contents/MacOS/Godot"
           chmod +x "Godot_mono.app/Contents/MacOS/Godot"
           cp -a bin/GodotSharp/Api/. "Godot_mono.app/Contents/Resources/GodotSharp/Api/"
+          find "Godot_mono.app/Contents/Resources/GodotSharp" -name '*.dylib' -exec codesign --force --sign - {} \;
           codesign --force --deep --sign - Godot_mono.app || true
           zip -qry Godot_v3.5.3-stable_mono_osx.universal_astc.zip Godot_mono.app
       - uses: actions/upload-artifact@v4
