@@ -124,14 +124,13 @@ jobs:
           curl -fsSL -o bcl.zip "$MONO_BASE/bcl-desktop.zip"
           unzip -q bcl.zip
       - name: Build editor
-        run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes copy_mono_root=yes mono_prefix="$PWD/desktop-osx-arm64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
+        run: scons platform=osx target=release_debug arch=arm64 tools=yes module_mono_enabled=yes mono_glue=yes mono_static=yes copy_mono_root=yes debug_symbols=no mono_prefix="$PWD/desktop-osx-arm64-release" mono_bcl="$PWD/desktop-bcl/net_4_x" $SCONSFLAGS -j$(sysctl -n hw.ncpu)
       - name: Package editor
         run: |
           set -e
           bin_gl="$(find bin -maxdepth 1 -name 'godot.osx.*.mono' | head -1)"
           test -n "$bin_gl"
           test -d bin/GodotSharp
-          strip "$bin_gl" || true
           rm -rf Godot_mono.app
           mkdir -p Godot_mono.app/Contents/MacOS Godot_mono.app/Contents/Resources
           printf '%s\n' \
