@@ -108,6 +108,8 @@ public:
 		FORMAT_ASTC_4x4_HDR,
 		FORMAT_ASTC_8x8,
 		FORMAT_ASTC_8x8_HDR,
+		FORMAT_ASTC_6x6,
+		FORMAT_ASTC_6x6_HDR,
 		FORMAT_MAX
 	};
 
@@ -134,6 +136,7 @@ public:
 	enum ASTCFormat {
 		ASTC_FORMAT_4x4,
 		ASTC_FORMAT_8x8,
+		ASTC_FORMAT_6x6,
 	};
 
 	//some functions provided by something else

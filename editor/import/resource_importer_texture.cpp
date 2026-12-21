@@ -206,7 +206,7 @@ void ResourceImporterTexture::get_import_options(List<ImportOption> *r_options, 
 	r_options->push_back(ImportOption(PropertyInfo(Variant::REAL, "compress/lossy_quality", PROPERTY_HINT_RANGE, "0,1,0.01"), 0.7));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/hdr_mode", PROPERTY_HINT_ENUM, "Enabled,Force RGBE"), 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/bptc_ldr", PROPERTY_HINT_ENUM, "Enabled,RGBA Only"), 0));
-	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/astc_block_size", PROPERTY_HINT_ENUM, "4x4,8x8", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_UPDATE_ALL_IF_MODIFIED), 0));
+	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/astc_block_size", PROPERTY_HINT_ENUM, "4x4,8x8,6x6", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_UPDATE_ALL_IF_MODIFIED), 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "compress/normal_map", PROPERTY_HINT_ENUM, "Detect,Enable,Disabled"), 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::INT, "flags/repeat", PROPERTY_HINT_ENUM, "Disabled,Enabled,Mirrored"), p_preset == PRESET_3D ? 1 : 0));
 	r_options->push_back(ImportOption(PropertyInfo(Variant::BOOL, "flags/filter"), p_preset != PRESET_2D_PIXEL));
@@ -412,7 +412,12 @@ Error ResourceImporterTexture::import(const String &p_source_file, const String 
 	bool force_rgbe = p_options["compress/hdr_mode"];
 	int bptc_ldr = p_options["compress/bptc_ldr"];
 	int astc_block_size = int(p_options["compress/astc_block_size"]);
-	Image::ASTCFormat astc_format = astc_block_size == 1 ? Image::ASTC_FORMAT_8x8 : Image::ASTC_FORMAT_4x4;
+	Image::ASTCFormat astc_format = Image::ASTC_FORMAT_4x4;
+	if (astc_block_size == 1) {
+		astc_format = Image::ASTC_FORMAT_8x8;
+	} else if (astc_block_size == 2) {
+		astc_format = Image::ASTC_FORMAT_6x6;
+	}
 
 	Ref<Image> image;
 	image.instance();

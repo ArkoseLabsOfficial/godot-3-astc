@@ -80,6 +80,14 @@ void _compress_astc(Image *r_img, Image::ASTCFormat p_format) {
 		}
 		block_x = 8;
 		block_y = 8;
+	} else if (p_format == Image::ASTC_FORMAT_6x6) {
+		if (is_hdr) {
+			target_format = Image::FORMAT_ASTC_6x6_HDR;
+		} else {
+			target_format = Image::FORMAT_ASTC_6x6;
+		}
+		block_x = 6;
+		block_y = 6;
 	}
 
 	// Compress image data and (if required) mipmaps.
@@ -199,6 +207,16 @@ void _decompress_astc(Image *r_img) {
 		case Image::FORMAT_ASTC_8x8_HDR: {
 			block_x = 8;
 			block_y = 8;
+			is_hdr = true;
+		} break;
+		case Image::FORMAT_ASTC_6x6: {
+			block_x = 6;
+			block_y = 6;
+			is_hdr = false;
+		} break;
+		case Image::FORMAT_ASTC_6x6_HDR: {
+			block_x = 6;
+			block_y = 6;
 			is_hdr = true;
 		} break;
 		default: {

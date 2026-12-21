@@ -234,12 +234,19 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-33" "build-tools;33.0.2" "ndk;23.2.8568313"
       - name: Download Android Mono
         run: |
-          wget -q "$MONO_BASE/android-arm64v8.zip" -O mono.zip
-          unzip -q mono.zip
-      - name: Build debug template
-        run: scons platform=android target=release_debug android_arch=arm64v8 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/android-arm64v8-release" $SCONSFLAGS -j$(nproc)
-      - name: Build release template
-        run: scons platform=android target=release android_arch=arm64v8 tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$PWD/android-arm64v8-release" $SCONSFLAGS -j$(nproc)
+          set -e
+          for arch in armv7 arm64v8 x86 x86_64; do
+            wget -q "$MONO_BASE/android-$arch.zip" -O "mono-$arch.zip"
+            unzip -q "mono-$arch.zip"
+          done
+      - name: Build templates (all architectures)
+        run: |
+          set -e
+          for arch in armv7 arm64v8 x86 x86_64; do
+            prefix="$PWD/android-$arch-release"
+            scons platform=android target=release_debug android_arch=$arch tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$prefix" $SCONSFLAGS -j$(nproc)
+            scons platform=android target=release android_arch=$arch tools=no module_mono_enabled=yes mono_glue=yes mono_prefix="$prefix" $SCONSFLAGS -j$(nproc)
+          done
       - name: Gradle templates
         run: |
           cd platform/android/java

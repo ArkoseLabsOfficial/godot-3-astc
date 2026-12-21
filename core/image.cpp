@@ -83,6 +83,8 @@ const char *Image::format_names[Image::FORMAT_MAX] = {
 	"ASTC 4x4 HDR RGBAF",
 	"ASTC 8x8 RGB8",
 	"ASTC 8x8 HDR RGBAF",
+	"ASTC 6x6 RGB8",
+	"ASTC 6x6 HDR RGBAF",
 
 };
 
@@ -185,6 +187,10 @@ int Image::get_format_pixel_size(Format p_format) {
 			return 1;
 		case FORMAT_ASTC_8x8_HDR:
 			return 1;
+		case FORMAT_ASTC_6x6:
+			return 1;
+		case FORMAT_ASTC_6x6_HDR:
+			return 1;
 		case FORMAT_MAX: {
 		}
 	}
@@ -242,6 +248,11 @@ void Image::get_format_min_pixel_size(Format p_format, int &r_w, int &r_h) {
 		case FORMAT_ASTC_8x8_HDR: {
 			r_w = 8;
 			r_h = 8;
+		} break;
+		case FORMAT_ASTC_6x6:
+		case FORMAT_ASTC_6x6_HDR: {
+			r_w = 6;
+			r_h = 6;
 		} break;
 
 		default: {
@@ -306,6 +317,10 @@ int Image::get_format_block_size(Format p_format) {
 		case FORMAT_ASTC_8x8_HDR: {
 			return 8;
 		}
+		case FORMAT_ASTC_6x6:
+		case FORMAT_ASTC_6x6_HDR: {
+			return 6;
+		}
 		default: {
 		}
 	}
@@ -328,10 +343,14 @@ void Image::_get_mipmap_offset_and_size(int p_mipmap, int &r_offset, int &r_widt
 		int bw = w % block != 0 ? w + (block - w % block) : w;
 		int bh = h % block != 0 ? h + (block - h % block) : h;
 
-		int s = bw * bh;
-
-		s *= pixel_size;
-		s >>= pixel_rshift;
+		int s;
+		if (format >= FORMAT_ASTC_4x4 && format <= FORMAT_ASTC_6x6_HDR) {
+			s = (bw / block) * (bh / block) * 16;
+		} else {
+			s = bw * bh;
+			s *= pixel_size;
+			s >>= pixel_rshift;
+		}
 		ofs += s;
 		w = MAX(minw, w >> 1);
 		h = MAX(minh, h >> 1);
@@ -1393,10 +1412,14 @@ int Image::_get_dst_image_size(int p_width, int p_height, Format p_format, int &
 		int bw = w % block != 0 ? w + (block - w % block) : w;
 		int bh = h % block != 0 ? h + (block - h % block) : h;
 
-		int s = bw * bh;
-
-		s *= pixsize;
-		s >>= pixshift;
+		int s;
+		if (p_format >= FORMAT_ASTC_4x4 && p_format <= FORMAT_ASTC_6x6_HDR) {
+			s = (bw / block) * (bh / block) * 16;
+		} else {
+			s = bw * bh;
+			s *= pixsize;
+			s >>= pixshift;
+		}
 
 		size += s;
 
@@ -2156,7 +2179,7 @@ Error Image::decompress() {
 		_image_decompress_etc1(this);
 	} else if (format >= FORMAT_ETC2_R11 && format <= FORMAT_ETC2_RGB8A1 && _image_decompress_etc2) {
 		_image_decompress_etc2(this);
-	} else if (format >= FORMAT_ASTC_4x4 && format <= FORMAT_ASTC_8x8_HDR && _image_decompress_astc) {
+	} else if (format >= FORMAT_ASTC_4x4 && format <= FORMAT_ASTC_6x6_HDR && _image_decompress_astc) {
 		_image_decompress_astc(this);
 	} else {
 		return ERR_UNAVAILABLE;
@@ -3064,6 +3087,8 @@ void Image::_bind_methods() {
 	BIND_ENUM_CONSTANT(FORMAT_ASTC_4x4_HDR);
 	BIND_ENUM_CONSTANT(FORMAT_ASTC_8x8);
 	BIND_ENUM_CONSTANT(FORMAT_ASTC_8x8_HDR);
+	BIND_ENUM_CONSTANT(FORMAT_ASTC_6x6);
+	BIND_ENUM_CONSTANT(FORMAT_ASTC_6x6_HDR);
 	BIND_ENUM_CONSTANT(FORMAT_MAX);
 
 	BIND_ENUM_CONSTANT(INTERPOLATE_NEAREST);
@@ -3090,6 +3115,7 @@ void Image::_bind_methods() {
 
 	BIND_ENUM_CONSTANT(ASTC_FORMAT_4x4);
 	BIND_ENUM_CONSTANT(ASTC_FORMAT_8x8);
+	BIND_ENUM_CONSTANT(ASTC_FORMAT_6x6);
 }
 
 void Image::set_compress_bc_func(void (*p_compress_func)(Image *, float, CompressSource)) {
